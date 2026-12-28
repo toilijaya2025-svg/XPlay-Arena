@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pembukuan Epic Arena</title>
+<meta name="claude:search" content="Aplikasi pembukuan rental PlayStation di HP. Catat sewa PS, dan pengeluaran di kasir, lalu lihat dashboard serta laporan harian atau bulanan PS 4, PS 3, dan Playbox.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0fa;--card:#fff;--ink:#171a3a;--mut:#5c6085;--line:#d5d8ec;--acc:#3b3fd1;--on:#fff;--in:#0b7a55;--out:#c2304a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10122b;--card:#1b1e40;--ink:#eef0ff;--mut:#a4a8d0;--line:#32366a;--acc:#8b8fff;--on:#10122b;--in:#4fd6a4;--out:#ff8095}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10122b;--card:#1b1e40;--ink:#eef0ff;--mut:#a4a8d0;--line:#32366a;--acc:#8b8fff;--on:#10122b;--in:#4fd6a4;--out:#ff8095}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px "Chakra Petch",system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+h1{margin:0 0 12px;font-size:24px}h2{font-size:17px;margin:20px 0 8px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;width:100%}
+button[aria-pressed=true],.save{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+.sum{background:var(--card);border-radius:14px;padding:16px;border-top:5px solid var(--acc)}
+.sum b{display:block;font-size:34px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+form{display:grid;gap:8px}label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+.item{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}.item small{display:block;color:var(--mut)}
+.item button{width:auto}
+.plus{color:var(--in)}.min{color:var(--out)}[hidden]{display:none!important}
+
+.hero{background:linear-gradient(135deg,#23277d,#3b3fd1);color:#fff;border-radius:16px;padding:18px}
+.hero b{display:block;font-size:36px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.box b{display:block;font-size:19px}
+.chart{display:flex;gap:6px;align-items:flex-end;height:130px}
+.chart div{flex:1;text-align:center;font-size:11px;color:var(--mut)}
+.chart i{display:block;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+nav{position:sticky;bottom:env(safe-area-inset-bottom,0);background:var(--bg);display:flex;gap:6px;padding:10px 0}
+.units{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.units button{padding:8px 4px;font-size:13px}.units svg{width:100%;height:48px;display:block}
+.pak{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pak b{display:block;font-size:18px}
+summary{min-height:44px;padding-top:12px;font-weight:700}
+</style></head><body><main>
+<h1>X Play Arena</h1>
+<section id="dash">
+<div class="hero">Laba bersih hari ini<b id="net">Rp0</b><span id="cnt"></span></div>
+<div class="grid"><div class="box">Pendapatan hari ini<b id="in" class="plus"></b></div><div class="box">Pengeluaran hari ini<b id="out" class="min"></b></div>
+<div class="box">Pendapatan bulan ini<b id="min" class="plus"></b></div><div class="box">Laba bulan ini<b id="mnet"></b></div></div>
+<h2>Pendapatan 7 hari</h2><div class="box chart" id="chart"></div>
+<h2>Per jenis, bulan ini</h2><div class="box" id="jenis"></div>
+</section>
+
+<section id="kas" hidden>
+<h2>1. Pilih unit</h2><div class="units" id="units"></div>
+<h2>2. Pilih paket <span id="sel"></span></h2><div class="pak" id="pak"></div>
+<h2>3. Terima pembayaran</h2><div class="tabs" id="pay2"><button class="save" data-p="Tunai" disabled></button><button class="save" data-p="Transfer" disabled></button></div>
+<details><summary>Atur tarif dan jumlah unit</summary><p>Harga awal hanya contoh. Ganti sesuai tarif Anda.</p><form id="set"></form></details>
+</section>
+
+<section id="lap" hidden>
+<h2>Laporan</h2>
+<div class="tabs" id="mode"><button data-v="d" aria-pressed="true">Harian</button><button data-v="m">Bulanan</button></div>
+<input id="date" type="date" aria-label="Tanggal laporan"><input id="month" type="month" aria-label="Bulan laporan" hidden>
+<div class="box" style="margin-top:8px"><div class="row">Pendapatan<b id="li" class="plus"></b></div><div class="row">Pengeluaran<b id="lo" class="min"></b></div><div class="row">Laba bersih<b id="ln"></b></div><div class="row">Tunai / transfer (bersih)<span id="pay"></span></div></div>
+<h2>Catat pengeluaran</h2>
+<form id="exp">
+<label>Keterangan<input id="ket" placeholder="Contoh: listrik, servis stik" required></label>
+<label>Jumlah (Rp)<input id="jml" type="number" min="1" inputmode="numeric" required></label>
+<label>Cara bayar<select id="bx"><option>Tunai</option><option>Transfer</option></select></label>
+<button class="save" disabled>Simpan pengeluaran</button>
+</form>
+<h2>Rincian</h2><div id="list"></div>
+</section>
+<p id="msg" role="status">Memuat data…</p>
+<nav class="tabs" id="nav"><button data-v="dash" aria-pressed="true">Dashboard</button><button data-v="kas">Kasir</button><button data-v="lap">Laporan</button></nav>
+</main>
+<script>
+const $=id=>document.getElementById(id),rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
+let rows=[],unit='PS 4',mode='d',col=null;
+// hari usaha berganti jam 05.00
+const day=t=>{const d=new Date(t-5*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sum=(a,k)=>a.reduce((n,r)=>n+(r.k===k?r.a:0),0);
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function render(){
+ const now=Date.now(),td=day(now),d=rows.filter(r=>day(r.t)===td),m=rows.filter(r=>day(r.t).startsWith(td.slice(0,7)));
+ $('net').textContent=rp(sum(d,'s')-sum(d,'x'));$('cnt').textContent=d.filter(r=>r.k==='s').length+' transaksi sewa';
+ $('in').textContent=rp(sum(d,'s'));$('out').textContent=rp(sum(d,'x'));$('min').textContent=rp(sum(m,'s'));$('mnet').textContent=rp(sum(m,'s')-sum(m,'x'));
+ const week=[6,5,4,3,2,1,0].map(i=>{const k=day(now-i*864e5);return{k,v:sum(rows.filter(r=>day(r.t)===k),'s')}}),max=Math.max(1,...week.map(w=>w.v));
+ $('chart').replaceChildren(...week.map(w=>{const c=el('div','',''),b=el('i','','');b.style.height=w.v/max*85+'px';c.title=rp(w.v);c.append(b,w.k.slice(8));return c}));
+ $('jenis').replaceChildren(...['PS 4','PS 3','Playbox'].map(u=>{const c=el('div','row',u);c.append(el('b','',rp(sum(m.filter(r=>r.n.startsWith('Sewa '+u)),'s'))));return c}));
+ const key=$(mode==='d'?'date':'month').value,v=rows.filter(r=>(r.k==='s'||r.k==='x')&&day(r.t).startsWith(key)).sort((a,b)=>b.t-a.t);
+ $('li').textContent=rp(sum(v,'s'));$('lo').textContent=rp(sum(v,'x'));$('ln').textContent=rp(sum(v,'s')-sum(v,'x'));
+ const net=p=>v.filter(r=>r.p===p).reduce((n,r)=>n+(r.k==='x'?-r.a:r.a),0);$('pay').textContent=rp(net('Tunai'))+' / '+rp(net('Transfer'));
+ $('list').replaceChildren(...v.map(r=>{
+  const c=el('div','item',''),t=el('div','',r.n),del=el('button','','Hapus');
+  t.append(el('small','',new Date(r.t).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'})+', '+r.p));
+  del.onclick=async()=>{if(del.textContent==='Hapus'){del.textContent='Yakin?';return}
+   try{if(col)await col.doc(r.id).delete();else{rows=rows.filter(q=>q.id!==r.id);keep();render()}}catch(e){$('msg').textContent='Gagal menghapus. Coba lagi.'}};
+  c.append(t,el('b',r.k==='x'?'min':'plus',rp(r.a)),del);return c}));
+ if(!v.length)$('list').textContent='Belum ada transaksi pada periode ini.';
+}
+function keep(){try{localStorage.setItem('trx',JSON.stringify(rows))}catch(e){$('msg').textContent='Penyimpanan HP tidak tersedia.'}}
+function tabs(id,fn){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(c=>c.setAttribute('aria-pressed',c===b));fn(b.dataset.v)}}
+tabs('nav',v=>{['dash','kas','lap'].forEach(i=>$(i).hidden=i!==v);$('msg').textContent='';scrollTo(0,0)});
+tabs('mode',v=>{mode=v;$('date').hidden=v!=='d';$('month').hidden=v!=='m';render()});
+$('date').value=day(Date.now());$('month').value=day(Date.now()).slice(0,7);
+$('date').onchange=$('month').onchange=render;
+async function save(form,k,n,a,p){
+ if(!(a>0))return;const r={t:Date.now(),k,n,a,p},btn=form.querySelector('.save')||{};btn.disabled=true;
+ try{if(col)await col.doc('t'+r.t).set(r);else{rows.push({id:'t'+r.t,...r});keep();render()}
+  if(form.reset)form.reset();$('msg').textContent='Tersimpan: '+n+' '+rp(a)}
+ catch(e){$('msg').textContent='Gagal menyimpan. Periksa internet lalu coba lagi.'}
+ btn.disabled=false;return true;
+}
+let cfg={jumlah:{'PS 4':3,'PS 3':2,'Playbox':1},harga:{'PS 4':{'1 jam':5000,'2 jam':10000,'3 jam':15000,'5 jam':23000},'PS 3':{'1 jam':4000,'2 jam':8000,'3 jam':12000,'5 jam':18000},'Playbox':{'12 jam':60000,'Harian 24 jam':100000}}},cfgRef=null,pick=null,pak=null,busy=false;
+const pad='<rect x="30" y="34" width="20" height="10" rx="5"/>';
+const art={'PS 4':'<path d="M14 8h56l-6 12H8zM8 22h56l-4 8H4z"/>'+pad,'PS 3':'<path d="M6 30V20Q40 2 74 20v10z"/>'+pad,'Playbox':'<path d="M30 8h20v6h-4v-2H34v2h-4z"/><rect x="10" y="14" width="60" height="30" rx="5"/><circle cx="40" cy="29" r="7" fill="var(--card)"/>'};
+function kasir(){
+ const list=[];Object.keys(art).forEach(j=>{for(let i=1;i<=cfg.jumlah[j];i++)list.push({j,n:j+' #'+i})});
+ $('units').replaceChildren(...list.map(u=>{const b=el('button','','');b.innerHTML='<svg viewBox="0 0 80 48" fill="currentColor" aria-hidden="true">'+art[u.j]+'</svg>';b.append(u.n);b.setAttribute('aria-pressed',!!pick&&pick.n===u.n);b.onclick=()=>{pick=u;pak=null;kasir()};return b}));
+ $('sel').textContent=pick?pick.n:'';
+ $('pak').replaceChildren(...(pick?Object.entries(cfg.harga[pick.j]).map(([k,v])=>{const b=el('button','',k);b.append(el('b','',rp(v)));b.setAttribute('aria-pressed',pak===k);b.onclick=()=>{pak=k;kasir()};return b}):[el('span','','Pilih unit dulu.')]));
+ [...$('pay2').children].forEach(b=>b.textContent=(pak?rp(cfg.harga[pick.j][pak])+' ':'Bayar ')+b.dataset.p);
+}
+$('pay2').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;if(!pak){$('msg').textContent='Pilih unit dan paket dulu.';return}
+ busy=true;if(await save($('pay2'),'s','Sewa '+pick.n+', '+pak,cfg.harga[pick.j][pak],b.dataset.p)){pick=pak=null;kasir()}
+ [...$('pay2').children].forEach(x=>x.disabled=false);busy=false};
+function form(){
+ const f=$('set');f.replaceChildren();
+ const add=(label,obj,key)=>{const l=el('label','',label),i=el('input','','');i.type='number';i.min=0;i.required=true;i.value=obj[key];i.obj=obj;i.k=key;l.append(i);f.append(l)};
+ Object.keys(art).forEach(j=>{add('Jumlah unit '+j,cfg.jumlah,j);Object.keys(cfg.harga[j]).forEach(k=>add(j+', '+k+' (Rp)',cfg.harga[j],k))});
+ f.append(el('button','save','Simpan tarif'));
+}
+$('set').onsubmit=async e=>{e.preventDefault();$('set').querySelectorAll('input').forEach(i=>i.obj[i.k]=Math.round(+i.value));
+ try{if(cfgRef)await cfgRef.set(cfg);else localStorage.setItem('cfg',JSON.stringify(cfg));pick=pak=null;kasir();$('msg').textContent='Tarif tersimpan.'}catch(x){$('msg').textContent='Gagal menyimpan tarif. Coba lagi.'}};
+function use(c){if(c)cfg=JSON.parse(JSON.stringify(c));pick=pak=null;form();kasir()}
+kasir();
+$('exp').onsubmit=e=>{e.preventDefault();save($('exp'),'x',$('ket').value,Math.round(+$('jml').value),$('bx').value)};
+function ready(){document.querySelectorAll('.save').forEach(b=>b.disabled=false);if($('msg').textContent==='Memuat data…')$('msg').textContent=''}
+(async()=>{
+ const db=window.claude&&claude.use?await claude.use('db'):null;
+ if(!db){try{rows=JSON.parse(localStorage.getItem('trx'))||[]}catch(e){}let c=null;try{c=JSON.parse(localStorage.getItem('cfg'))}catch(e){}use(c);ready();render();$('msg').textContent='Data disimpan di HP ini saja.';return}
+ col=db.collection('trx');cfgRef=db.doc('cfg/tarif');
+ cfgRef.onSnapshot(d=>use(d.exists?d.data():null),()=>{$('msg').textContent='Tarif tidak bisa dimuat.'});
+ col.orderBy('t','desc').limit(1000).onSnapshot(s=>{rows=s.docs.map(d=>({...d.data(),id:d.id}));ready();render()},()=>{$('msg').textContent='Data tidak bisa dimuat. Buka ulang halaman.'});
+})();
+</script></body></html>
