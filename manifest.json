@@ -1,0 +1,1 @@
+{"name": "X Play Arena", "short_name": "X Play", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#10122b", "theme_color": "#3b3fd1", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
